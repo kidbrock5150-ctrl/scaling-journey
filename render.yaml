@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: cashcatch-backend
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt -r requirements-ml.txt
+    startCommand: gunicorn --workers 2 --timeout 60 --bind 0.0.0.0:$PORT app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.3"
+      - key: MAX_UPLOAD_MB
+        value: "12"
+      - key: ALLOWED_ORIGINS
+        value: "*"

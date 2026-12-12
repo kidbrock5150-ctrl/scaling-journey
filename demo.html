@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CashCatch AI - coin screening</title>
+<style>
+  :root {
+    --ink: #f4efe4;
+    --muted: #a99f8c;
+    --gold: #d9a94b;
+    --bg: #14120f;
+    --panel: #1e1b16;
+    --line: #332e26;
+    --good: #7bc47f;
+    --warn: #e0b356;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 32px 20px 64px;
+    background: radial-gradient(circle at 20% 0%, #241f18 0%, var(--bg) 55%);
+    color: var(--ink);
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh;
+  }
+  main { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.3px; }
+  h1 span { color: var(--gold); }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .drop {
+    display: block;
+    border: 2px dashed var(--line);
+    border-radius: 12px;
+    padding: 26px 18px;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .15s, color .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--gold); color: var(--ink); }
+  .drop strong { color: var(--ink); display: block; margin-bottom: 4px; }
+  .drop input { display: none; }
+  #thumb { max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 14px; display: none; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; align-items: end; }
+  label.field { flex: 1 1 200px; font-size: 13px; color: var(--muted); }
+  select {
+    width: 100%;
+    margin-top: 6px;
+    padding: 10px 12px;
+    background: #241f18;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    font: inherit;
+  }
+  button {
+    flex: 0 0 auto;
+    padding: 11px 22px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--gold);
+    color: #1a1509;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .5; cursor: progress; }
+  #status { min-height: 22px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  #result { margin-top: 22px; display: none; }
+  .verdict { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .verdict strong { font-size: 22px; }
+  .pill {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+    border-radius: 999px;
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .value { font-size: 26px; color: var(--gold); margin: 10px 0 2px; }
+  .kv { display: grid; grid-template-columns: 132px 1fr; gap: 6px 14px; margin: 16px 0 0; font-size: 14px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  ul.notes { margin: 16px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; }
+  details { margin-top: 16px; font-size: 13px; color: var(--muted); }
+  pre {
+    margin: 10px 0 0;
+    padding: 12px;
+    background: #17140f;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: auto;
+    max-height: 260px;
+    color: #cdc3b0;
+  }
+  footer { margin-top: 22px; font-size: 12px; color: #7d7466; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cash<span>Catch</span> AI</h1>
+  <p class="sub">Send a coin photo. Get a screening result and a rough value range.</p>
+
+  <section class="card">
+    <label class="drop" id="drop">
+      <strong>Click to choose a coin photo</strong>
+      or drop a file here. Fill the frame with the coin.
+      <input type="file" id="file" accept="image/*">
+      <img id="thumb" alt="Selected coin photo">
+    </label>
+
+    <div class="row">
+      <label class="field">Denomination
+        <select id="denomination">
+          <option value="">Not sure</option>
+          <option value="penny">Penny</option>
+          <option value="nickel">Nickel</option>
+          <option value="dime">Dime</option>
+          <option value="quarter">Quarter</option>
+          <option value="half_dollar">Half dollar</option>
+          <option value="dollar">Dollar</option>
+        </select>
+      </label>
+      <button id="go" disabled>Analyze coin</button>
+    </div>
+
+    <p id="status"></p>
+  </section>
+
+  <section id="result" class="card">
+    <div class="verdict">
+      <strong id="errorType"></strong>
+      <span class="pill" id="engine"></span>
+    </div>
+    <div class="value" id="value"></div>
+    <div id="valueNote" class="sub" style="margin:0;font-size:13px"></div>
+    <dl class="kv">
+      <dt>Confidence</dt><dd id="confidence"></dd>
+      <dt>Photo quality</dt><dd id="quality"></dd>
+      <dt>Signals</dt><dd id="signals"></dd>
+    </dl>
+    <ul class="notes" id="notes"></ul>
+    <details><summary>Raw response</summary><pre id="raw"></pre></details>
+  </section>
+
+  <footer id="disclaimer"></footer>
+</main>
+
+<script>
+const fileInput = document.getElementById('file');
+const drop = document.getElementById('drop');
+const thumb = document.getElementById('thumb');
+const go = document.getElementById('go');
+const statusEl = document.getElementById('status');
+
+function pick(file) {
+  if (!file) return;
+  thumb.src = URL.createObjectURL(file);
+  thumb.style.display = 'block';
+  go.disabled = false;
+  statusEl.textContent = file.name + ' - ' + Math.round(file.size / 1024) + ' KB';
+  drop.classList.remove('over');
+}
+
+fileInput.addEventListener('change', () => pick(fileInput.files[0]));
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => {
+  e.preventDefault(); drop.classList.add('over');
+}));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => {
+  e.preventDefault(); drop.classList.remove('over');
+}));
+drop.addEventListener('drop', e => {
+  if (e.dataTransfer.files[0]) { fileInput.files = e.dataTransfer.files; pick(e.dataTransfer.files[0]); }
+});
+
+function text(id, value) { document.getElementById(id).textContent = value; }
+
+go.addEventListener('click', async () => {
+  const file = fileInput.files[0];
+  if (!file) return;
+  go.disabled = true;
+  statusEl.textContent = 'Sending photo...';
+  const body = new FormData();
+  body.append('image', file);
+  const denom = document.getElementById('denomination').value;
+  if (denom) body.append('denomination', denom);
+
+  try {
+    const response = await fetch('/analyze', { method: 'POST', body });
+    const data = await response.json();
+    if (!response.ok) {
+      statusEl.textContent = 'Error ' + response.status + ': ' + (data.error || 'request failed');
+      return;
+    }
+    show(data);
+    statusEl.textContent = '';
+  } catch (err) {
+    statusEl.textContent = 'Could not reach the service: ' + err.message;
+  } finally {
+    go.disabled = false;
+  }
+});
+
+function show(data) {
+  const r = data.result;
+  const q = data.quality || {};
+  document.getElementById('result').style.display = 'block';
+  text('errorType', r.error_type);
+  text('engine', data.engine === 'model' ? 'trained model' : 'heuristic screen');
+  const value = r.estimated_value;
+  text('value', value ? value.formatted : 'No value estimate');
+  text('valueNote', value ? value.basis || '' : 'The photo did not pass the quality check.');
+  text('confidence', (r.confidence * 100).toFixed(0) + '% (' + r.confidence_kind.replace(/_/g, ' ') + ')');
+  text('quality', (q.score != null ? (q.score * 100).toFixed(0) + '%' : 'n/a') +
+    (q.advice && q.advice.length ? ' - ' + q.advice[0] : ''));
+  const s = r.signals || {};
+  text('signals', Object.keys(s).length
+    ? Object.entries(s).map(([k, v]) => k + ': ' + (typeof v === 'number' ? v.toFixed(3) : v)).join(', ')
+    : 'none');
+  const notes = document.getElementById('notes');
+  notes.innerHTML = '';
+  (r.notes || []).forEach(n => { const li = document.createElement('li'); li.textContent = n; notes.appendChild(li); });
+  document.getElementById('raw').textContent = JSON.stringify(data, null, 2);
+  text('disclaimer', data.disclaimer || '');
+}
+</script>
+</body>
+</html>

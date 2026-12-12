@@ -1,0 +1,5 @@
+# Inference runtime for models/coin_model.tflite.
+# ai-edge-litert (LiteRT) is the small runtime for Python 3.12; full TensorFlow
+# is only needed for training (requirements-train.txt).
+tflite-runtime>=2.14 ; python_version < "3.12"
+ai-edge-litert>=2.1 ; python_version >= "3.12"

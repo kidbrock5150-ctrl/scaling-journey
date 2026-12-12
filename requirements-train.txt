@@ -1,0 +1,2 @@
+# Training only. The deployed service uses ai-edge-litert (requirements-ml.txt).
+tensorflow-cpu>=2.17
